@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validates starter (should fail) and good fixture (should pass).
+# Verifies starter fails and good fixture passes (run before publishing template).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -13,19 +13,26 @@ echo
 
 echo "== Good fixture (expect PASS) =="
 TMP=$(mktemp -d)
-cp "$ROOT/fixtures/good/"*.yaml "$TMP/"
-cp "$ROOT/scripts/validate-manifests.sh" "$TMP/validate.sh"
+trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/k8s"
-cp "$ROOT/fixtures/good/checkout-web-deployment.yaml" "$TMP/k8s/"
-cp "$ROOT/fixtures/good/checkout-web-hpa.yaml" "$TMP/k8s/"
-sed -i.bak "s|ROOT/k8s|k8s|g" "$TMP/validate.sh" 2>/dev/null || true
-(
-  cd "$TMP"
-  DEPLOY="k8s/checkout-web-deployment.yaml"
-  HPA="k8s/checkout-web-hpa.yaml"
-  CPU_REQUEST=$(grep -A2 'requests:' "$DEPLOY" | grep 'cpu:' | head -1 | sed -E 's/.*"([0-9]+)m".*/\1/')
-  MAX_REPLICAS=$(grep 'maxReplicas:' "$HPA" | awk '{print $2}')
-  (( CPU_REQUEST <= 500 )) && (( MAX_REPLICAS >= 8 )) && echo "✅ good fixture passes"
-)
-rm -rf "$TMP"
-echo "All local repo checks OK"
+cp "$ROOT/fixtures/good/"*.yaml "$TMP/k8s/"
+
+DEPLOY="$TMP/k8s/checkout-web-deployment.yaml"
+HPA="$TMP/k8s/checkout-web-hpa.yaml"
+CPU_REQUEST=$(grep -A2 'requests:' "$DEPLOY" | grep 'cpu:' | head -1 | sed -E 's/.*"([0-9]+)m".*/\1/')
+MAX_REPLICAS=$(grep 'maxReplicas:' "$HPA" | awk '{print $2}')
+
+echo "  CPU request: ${CPU_REQUEST}m"
+echo "  maxReplicas: ${MAX_REPLICAS}"
+
+if (( CPU_REQUEST > 500 )); then
+  echo "ERROR: good fixture CPU request too high"
+  exit 1
+fi
+if (( MAX_REPLICAS < 8 )); then
+  echo "ERROR: good fixture maxReplicas too low"
+  exit 1
+fi
+echo "✅ good fixture passes scaling rules"
+echo
+echo "All maintainer checks OK"

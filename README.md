@@ -16,17 +16,19 @@ Your job: right-size the deployment and raise HPA headroom so checkout can scale
 
 ## Local validation
 ```bash
+chmod +x scripts/validate-manifests.sh
 ./scripts/validate-manifests.sh
 ```
 
 Starter manifests **fail** validation on purpose. After your fix, validation should pass.
 
 ## CI
-GitHub Actions runs the same validation on every push/PR.
+- **Pull requests** — full scaling validation (must pass to merge)
+- **Main branch** — YAML syntax check only (starter state is intentionally broken)
 
-## GetIn platform
-- Simulation: **Launch Day Surge [TEST]**
-- GitHub template id: `template-acted-launch-surge`
-- Seed: `npm run seed:launch-surge` in `getin-core`
-
-Push this folder to your GitHub org as a template repository before learners start the sim.
+## Maintainer checks (optional)
+```bash
+chmod +x scripts/test-validation.sh
+./scripts/test-validation.sh
+```
+Verifies starter fails and the `fixtures/good/` manifests pass the same rules.
