@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-web
+  labels:
+    app: checkout-web
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: checkout-web
+  template:
+    metadata:
+      labels:
+        app: checkout-web
+    spec:
+      containers:
+        - name: checkout-web
+          image: getin/checkout-web:v3.2.0
+          resources:
+            requests:
+              cpu: "350m"
+              memory: "512Mi"
+            limits:
+              cpu: "800m"
+              memory: "768Mi"
+          ports:
+            - containerPort: 8080
